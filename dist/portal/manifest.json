@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T03:03:32.499871",
+  "generated_at": "2026-12-02T03:03:06.735607",
   "version": "1.0",
   "tools": {
     "gas": [
@@ -17,7 +17,7 @@
         "deploy_target": "Google Apps Script（匿名アクセス可）",
         "depends_on": [],
         "created": "",
-        "updated": "2026-12-01",
+        "updated": "2026-12-02",
         "secret_refs": [
           "NOTION_TOKEN"
         ],
@@ -303,7 +303,7 @@
         "deploy_target": "Google Apps Script（匿名アクセス可）",
         "depends_on": [],
         "created": "",
-        "updated": "2026-12-01",
+        "updated": "2026-12-02",
         "secret_refs": [
           "DISCORD_WEBHOOK_URL",
           "GOOGLE_DRIVE_KEY",
@@ -483,7 +483,7 @@
         "deploy_target": "Google Apps Script（ログイン済みならアクセス可）",
         "depends_on": [],
         "created": "",
-        "updated": "2026-12-01",
+        "updated": "2026-12-02",
         "secret_refs": [
           "NOTION_API_KEY",
           "NOTION_TOKEN"
@@ -547,7 +547,7 @@
         "deploy_target": "Google Apps Script",
         "depends_on": [],
         "created": "",
-        "updated": "2026-12-01",
+        "updated": "2026-12-02",
         "secret_refs": [
           "DISCORD_WEBHOOK_URL",
           "DROPBOX_ACCESS_TOKEN",
@@ -703,7 +703,7 @@
         "deploy_target": "Google Apps Script（MYSELF）",
         "depends_on": [],
         "created": "",
-        "updated": "2026-12-01",
+        "updated": "2026-12-02",
         "secret_refs": [
           "NOTION_TOKEN"
         ],
@@ -771,7 +771,7 @@
         "deploy_target": "Google Apps Script",
         "depends_on": [],
         "created": "",
-        "updated": "2026-12-01",
+        "updated": "2026-12-02",
         "secret_refs": [
           "NOTION_TOKEN"
         ],
@@ -843,35 +843,50 @@
       {
         "id": "【移行後廃止方針】notion日記作成",
         "name": "【移行後廃止方針】Notion日記作成",
-        "overview": "GAS Script: 【移行後廃止方針】Notion日記作成",
+        "overview": "参考先：https://note.com/kohaku935/n/n0e7808adb17c",
         "type": "gas",
         "status": "active",
         "tags": [
+          "notion",
           "gas"
         ],
         "repo_url": "",
         "deploy_target": "Google Apps Script",
         "depends_on": [],
         "created": "",
-        "updated": "2026-12-01",
-        "secret_refs": [],
+        "updated": "2026-12-02",
+        "secret_refs": [
+          "NOTION_TOKEN"
+        ],
         "script_id": "1dQU5q0xSK5mQR4JTRCnHin3ASryiNo4c-6E1AV9zswJYZE6P10u8CU3H",
         "script_url": "https://script.google.com/d/1dQU5q0xSK5mQR4JTRCnHin3ASryiNo4c-6E1AV9zswJYZE6P10u8CU3H/edit",
-        "deployment": null,
-        "deployment_count": 0,
+        "deployment": {
+          "deployment_id": "AKfycbw-AKhACZxOBojRVNyWroGdGYqJ9qfTj31uRydX3aI",
+          "url": "https://script.google.com/macros/s/AKfycbw-AKhACZxOBojRVNyWroGdGYqJ9qfTj31uRydX3aI/exec",
+          "version": "@HEAD",
+          "entry_point": "",
+          "access": "",
+          "execute_as": "",
+          "updated_at": "1970-01-01T00:00:00Z",
+          "is_head": true,
+          "url_synthesized": true
+        },
+        "deployment_count": 1,
         "triggers": [],
         "script_properties": {},
         "spreadsheet_id": "",
         "drive_folder_id": "",
         "libraries": [],
         "gas_api": {
-          "content": false,
-          "deployments": false,
+          "content": true,
+          "deployments": true,
           "script_properties": false,
           "triggers": false,
-          "services_detected": [],
-          "total_lines": 0,
-          "file_count": 0,
+          "services_detected": [
+            "notion"
+          ],
+          "total_lines": 167,
+          "file_count": 1,
           "runtime_version": "",
           "execute_as": ""
         }
@@ -1022,7 +1037,7 @@
         "deploy_target": "Google Apps Script（匿名アクセス可）",
         "depends_on": [],
         "created": "",
-        "updated": "2026-12-01",
+        "updated": "2026-12-02",
         "secret_refs": [
           "DISCORD_WEBHOOK_URL",
           "GEMINI_API_KEY",
@@ -1246,7 +1261,7 @@
         "deploy_target": "Google Apps Script（MYSELF）",
         "depends_on": [],
         "created": "",
-        "updated": "2026-12-01",
+        "updated": "2026-12-02",
         "secret_refs": [
           "BLUESKY_APP_PASSWORD",
           "BOX_CLIENT_SECRET",
@@ -1345,7 +1360,7 @@
         "deploy_target": "Google Apps Script",
         "depends_on": [],
         "created": "",
-        "updated": "2026-12-01",
+        "updated": "2026-12-02",
         "secret_refs": [
           "BLUESKY_APP_PASSWORD",
           "BOX_CLIENT_SECRET",
@@ -1422,7 +1437,7 @@
         "deploy_target": "Google Apps Script",
         "depends_on": [],
         "created": "",
-        "updated": "2026-12-01",
+        "updated": "2026-12-02",
         "secret_refs": [
           "DISCORD_WEBHOOK_URL",
           "LINE_NOTIFY_TOKEN"
@@ -1480,7 +1495,7 @@
         "deploy_target": "Google Apps Script（匿名アクセス可）",
         "depends_on": [],
         "created": "",
-        "updated": "2026-12-01",
+        "updated": "2026-12-02",
         "secret_refs": [
           "DISCORD_WEBHOOK_URL",
           "GEMINI_API_KEY",
@@ -1721,7 +1736,7 @@
         "deploy_target": "Google Apps Script",
         "depends_on": [],
         "created": "",
-        "updated": "2026-12-01",
+        "updated": "2026-12-02",
         "secret_refs": [
           "GOOGLE_SHEETS_KEY",
           "NOTION_TOKEN"
@@ -1796,7 +1811,7 @@
         "deploy_target": "Google Apps Script",
         "depends_on": [],
         "created": "",
-        "updated": "2026-12-01",
+        "updated": "2026-12-02",
         "secret_refs": [
           "DISCORD_ALERT_WEBHOOK",
           "DISCORD_ERROR_WEBHOOK",
@@ -1871,7 +1886,7 @@
         "deploy_target": "Google Apps Script",
         "depends_on": [],
         "created": "",
-        "updated": "2026-12-01",
+        "updated": "2026-12-02",
         "secret_refs": [
           "GEMINI_API_KEY",
           "GOOGLE_DRIVE_KEY",
@@ -1993,7 +2008,7 @@
         "deploy_target": "Google Apps Script",
         "depends_on": [],
         "created": "",
-        "updated": "2026-12-01",
+        "updated": "2026-12-02",
         "secret_refs": [
           "GEMINI_API_KEY",
           "GOOGLE_DRIVE_KEY",
@@ -2053,7 +2068,7 @@
         "deploy_target": "Google Apps Script（匿名アクセス可）",
         "depends_on": [],
         "created": "",
-        "updated": "2026-12-01",
+        "updated": "2026-12-02",
         "secret_refs": [
           "DROPBOX_ACCESS_TOKEN",
           "GEMINI_API_KEY"
@@ -2278,7 +2293,7 @@
         "deploy_target": "Google Apps Script",
         "depends_on": [],
         "created": "",
-        "updated": "2026-12-01",
+        "updated": "2026-12-02",
         "secret_refs": [
           "BLUESKY_APP_PASSWORD",
           "BOX_CLIENT_SECRET",
@@ -2358,7 +2373,7 @@
         "deploy_target": "Google Apps Script（匿名アクセス可）",
         "depends_on": [],
         "created": "",
-        "updated": "2026-12-01",
+        "updated": "2026-12-02",
         "secret_refs": [
           "NOTION_TOKEN"
         ],
@@ -2756,7 +2771,7 @@
         "deploy_target": "Google Apps Script",
         "depends_on": [],
         "created": "",
-        "updated": "2026-12-01",
+        "updated": "2026-12-02",
         "secret_refs": [
           "GOOGLE_DRIVE_KEY",
           "N8N_API_KEY",
@@ -8918,7 +8933,7 @@
         "deploy_target": "https://rands1984.ddns.net",
         "depends_on": [],
         "created": "2026-09-08",
-        "updated": "2026-12-01",
+        "updated": "2026-12-02",
         "secret_refs": [
           "N8N_API_KEY"
         ],
@@ -9418,7 +9433,7 @@
           "deploy_target": "Oracle Cloud Infrastructure (ap-osaka-1)",
           "depends_on": [],
           "created": "2025-09-18",
-          "updated": "2026-12-01",
+          "updated": "2026-12-02",
           "secret_refs": [],
           "ocid": "ocid1.instance.oc1.ap-osaka-1.anvwsljrfegldvycz36y5bvcjyfsyxegsso7jk67st3jucmsbvow6cpwfzqa",
           "compartment": "ocid1.tenancy.oc1..aaaaaaaaq4hcrb5hosznxgkpmqzie3mpbrap3sm72wj5q6zvb3yacyle6j2a",
@@ -9501,7 +9516,7 @@
           "deploy_target": "Oracle Cloud Infrastructure (ap-osaka-1)",
           "depends_on": [],
           "created": "2025-09-16",
-          "updated": "2026-12-01",
+          "updated": "2026-12-02",
           "secret_refs": [],
           "ocid": "ocid1.vcn.oc1.ap-osaka-1.amaaaaaafegldvyabihpoe6lqscdbmrs2dx3p3qozdm25ryuyz5ud7csiogq",
           "compartment": "ocid1.tenancy.oc1..aaaaaaaaq4hcrb5hosznxgkpmqzie3mpbrap3sm72wj5q6zvb3yacyle6j2a",
@@ -9562,7 +9577,7 @@
           "deploy_target": "Oracle Cloud Infrastructure (ap-osaka-1)",
           "depends_on": [],
           "created": "2025-09-16",
-          "updated": "2026-12-01",
+          "updated": "2026-12-02",
           "secret_refs": [],
           "ocid": "ocid1.securitylist.oc1.ap-osaka-1.aaaaaaaae4y35qwnudawrd42etyvfhpwndr6qjja7nxvnresdiqpyoshfxzq",
           "compartment": "ocid1.tenancy.oc1..aaaaaaaaq4hcrb5hosznxgkpmqzie3mpbrap3sm72wj5q6zvb3yacyle6j2a",
@@ -9695,7 +9710,7 @@
           "deploy_target": "Oracle Cloud Infrastructure (ap-osaka-1)",
           "depends_on": [],
           "created": "",
-          "updated": "2026-12-01",
+          "updated": "2026-12-02",
           "secret_refs": [],
           "ocid": "ocid1.tenancy.oc1..aaaaaaaaq4hcrb5hosznxgkpmqzie3mpbrap3sm72wj5q6zvb3yacyle6j2a",
           "compartment": "ocid1.tenancy.oc1..aaaaaaaaq4hcrb5hosznxgkpmqzie3mpbrap3sm72wj5q6zvb3yacyle6j2a",
