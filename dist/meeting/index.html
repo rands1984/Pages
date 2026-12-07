@@ -68,10 +68,20 @@
       <div class="meter" id="meMeter"><i></i></div>
     </div>
     <div class="ch" id="otherCh">
-      <div class="top"><span>「相手」入力（CABLE Output）</span><span class="badge" id="otherBadge">待機</span></div>
-      <select id="otherDev"></select>
+      <div class="top"><span>「相手」入力</span><span class="badge" id="otherBadge">待機</span></div>
+      <label>相手音声の取り方</label>
+      <select id="otherSrc">
+        <option value="display">画面・タブ共有（推奨）</option>
+        <option value="device">従来方式（仮想オーディオ）</option>
+      </select>
+      <div id="otherDisplayWrap">
+        <div class="hint">録音開始時に共有先を選ぶ画面が出ます。<b>Web会議（Meet等）は「Chromeタブ」から会議タブを選び、「タブの音声を共有」をON</b>にしてください。<b>デスクトップアプリ（FAMOffice等）の場合は「画面全体」</b>を選んでください（ウィンドウ単体では音声が付きません）。映像は録画しません（音声のみ記録します）。スピーカーは普段のイヤホンのままで構いません。</div>
+      </div>
+      <div id="otherDeviceWrap" style="display:none">
+        <select id="otherDev"></select>
+        <div class="hint">VB-CABLE の <b>CABLE Output</b> を選択。無音のままなら会議音がCABLEへ流れていません。</div>
+      </div>
       <div class="meter" id="otherMeter"><i></i></div>
-      <div class="hint">VB-CABLE の <b>CABLE Output</b> を選択。無音のままなら会議音がCABLEへ流れていません。</div>
     </div>
     <label style="display:flex;align-items:center;gap:8px;color:var(--fg);font-size:13px;margin-top:12px">
       <input type="checkbox" id="liveMode" checked style="width:auto">
@@ -108,7 +118,7 @@ const store = {
   get: k => localStorage.getItem('meeting.'+k) || '',
   set: (k,v) => localStorage.setItem('meeting.'+k, v),
 };
-['relayUrl','token','chunkSec','title','vocab','mode','meDev','otherDev'].forEach(k=>{
+['relayUrl','token','chunkSec','title','vocab','mode','meDev','otherDev','otherSrc'].forEach(k=>{
   const el=$(k); if(!el) return; const v=store.get(k); if(v) el.value=v;
   el.addEventListener('change', ()=>store.set(k, el.value));
 });
@@ -131,7 +141,15 @@ async function listDevices(){
     });
     if([...sel.options].some(o=>o.value===cur)) sel.value=cur;
   }
-  $('otherCh').style.display = $('mode').value==='inperson' ? 'none' : 'block';
+  updateOtherUI();
+}
+
+function updateOtherUI(){
+  const web = $('mode').value!=='inperson';
+  $('otherCh').style.display = web ? 'block' : 'none';
+  const disp = $('otherSrc').value==='display';
+  $('otherDisplayWrap').style.display = disp ? 'block' : 'none';
+  $('otherDeviceWrap').style.display = disp ? 'none' : 'block';
 }
 
 function setHint(msg, kind){
@@ -165,12 +183,32 @@ function makeMeter(elId, ch){
   };
 }
 
-async function startChannel(ch, deviceId, meters){
-  if(ch==='other' && $('mode').value==='inperson') return null;
-  const constraints = { audio: deviceId ? {deviceId:{exact:deviceId}, echoCancellation:false, noiseSuppression:false, autoGainControl:false}
-                                       : {echoCancellation:false, noiseSuppression:false, autoGainControl:false} };
-  const stream = await navigator.mediaDevices.getUserMedia(constraints);
+async function acquireDisplayAudio(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia)
+    throw new Error('このブラウザは画面・タブ共有に対応していません。PCのChrome / Edgeで開いてください。');
+  const full = await navigator.mediaDevices.getDisplayMedia({video:true, audio:true});
+  const ats = full.getAudioTracks();
+  if(!ats.length){
+    full.getTracks().forEach(t=>t.stop());
+    throw new Error('共有に音声が含まれていなかったため、録音を開始しませんでした。もう一度「録音開始」を押し、Web会議は「Chromeタブ」で「タブの音声を共有」をON、デスクトップアプリは「画面全体」を選んでください（ウィンドウ単体では音声が付きません）。');
+  }
+  state.displayStream = full;
+  const onEnded = ()=>{ if(state.running && !state.stopping){
+    setHint('画面・タブ共有が停止されたため、録音を自動停止します。','err'); stop(); } };
+  full.getTracks().forEach(t=>t.addEventListener('ended', onEnded));
+  ats.forEach(t=>t.addEventListener('ended', onEnded));
+  // 映像トラックは記録に使わない（createMediaStreamSource / MediaRecorder には音声のみのStreamを渡す）
+  return new MediaStream(ats);
+}
+
+async function startChannel(ch, deviceId, meters, preStream){
+  const stream = preStream || await navigator.mediaDevices.getUserMedia({ audio: deviceId ? {deviceId:{exact:deviceId}, echoCancellation:false, noiseSuppression:false, autoGainControl:false} : {echoCancellation:false, noiseSuppression:false, autoGainControl:false} });
   state.streams[ch]=stream;
+  return finishChannel(ch, stream, meters);
+}
+
+async function finishChannel(ch, stream, meters){
+  if(ch==='other' && $('mode').value==='inperson') return null;
   const ctx = new (window.AudioContext||window.webkitAudioContext)();
   const src = ctx.createMediaStreamSource(stream);
   const an = ctx.createAnalyser(); an.fftSize=1024; src.connect(an);
@@ -219,9 +257,9 @@ function makeDownsampler(rate){
   };
 }
 
-async function startLiveChannel(ch, deviceId, meters){
+async function startLiveChannel(ch, deviceId, meters, preStream){
   if(ch==='other' && $('mode').value==='inperson') return;
-  const stream = await navigator.mediaDevices.getUserMedia({audio: deviceId ?
+  const stream = preStream || await navigator.mediaDevices.getUserMedia({audio: deviceId ?
       {deviceId:{exact:deviceId}, echoCancellation:false, noiseSuppression:false, autoGainControl:false} :
       {echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
   state.streams[ch]=stream;
@@ -275,7 +313,14 @@ function escapeHtml(s){ return s.replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','
 
 async function start(){
   $('startBtn').disabled=true;
+  state.stopping=false; state.displayStream=null;
+  let otherPreStream=null;
+  const useDisplay = $('mode').value!=='inperson' && $('otherSrc').value==='display';
   try{
+    if(useDisplay){
+      setHint('共有先を選んでください。Web会議は「Chromeタブ」＋「タブの音声を共有」ON、デスクトップアプリは「画面全体」です。');
+      otherPreStream = await acquireDisplayAudio();
+    }
     setStatus('接続確認中…');
     const h = await api('GET','/health');
     setStatus('接続OK ('+h.model+')','ok');
@@ -292,26 +337,30 @@ async function start(){
     state.running = true;
     if(state.live){
       await startLiveChannel('me', $('meDev').value, meters);
-      if($('mode').value!=='inperson') await startLiveChannel('other', $('otherDev').value, meters);
-      setHint('ライブ字幕モード（秒単位）。相手chが無音表示ならVB-CABLEを見直してください。','ok');
+      if($('mode').value!=='inperson') await startLiveChannel('other', $('otherDev').value, meters, otherPreStream);
     }else{
       await startChannel('me', $('meDev').value, meters);
-      if($('mode').value!=='inperson') await startChannel('other', $('otherDev').value, meters);
-      setHint('チャンクモード（遅延 約100秒）。相手chが無音表示ならVB-CABLEを見直してください。','ok');
+      if($('mode').value!=='inperson') await startChannel('other', $('otherDev').value, meters, otherPreStream);
     }
+    const srcHint = $('mode').value==='inperson' ? '' : useDisplay ? '相手chは画面・タブ共有から取得中です。共有を止めると録音も自動停止します。' : '相手chが無音表示ならVB-CABLEの設定を見直してください。';
+    setHint((state.live ? 'ライブ字幕モード（秒単位）。' : 'チャンクモード（遅延 約100秒）。') + srcHint,'ok');
     state.checkTimer = setInterval(()=>{ meters.me.check();
       if($('mode').value!=='inperson') meters.other.check(); }, 1000);
     if(!state.live) state.polling = setInterval(poll, 5000);
     $('stopBtn').disabled=false;
-    setHint('録音中。相手chが無音表示ならVB-CABLEの設定を見直してください。','ok');
+    setHint('録音中。' + ($('mode').value==='inperson' ? '' : useDisplay ? '相手chは画面・タブ共有から取得中です。共有を止めると録音も自動停止します。' : '相手chが無音表示ならVB-CABLEの設定を見直してください。'),'ok');
     if(!state.thread) setHint('録音中（Discordスレッド未作成）。','ok');
   }catch(e){
     console.error(e); setStatus('エラー','err'); setHint(String(e.message||e),'err');
+    if(otherPreStream) otherPreStream.getTracks().forEach(t=>t.stop());
+    if(state.displayStream) state.displayStream.getTracks().forEach(t=>t.stop());
+    state.displayStream=null; state.running=false;
     $('startBtn').disabled=false;
   }
 }
 
 async function stop(){
+  if(state.stopping) return; state.stopping=true;
   $('stopBtn').disabled=true; setStatus('確定中…');
   clearInterval(state.polling); clearInterval(state.checkTimer);
   state.running=false;
@@ -324,6 +373,7 @@ async function stop(){
     state.streams[ch]?.getTracks().forEach(t=>t.stop());
     clearInterval(state.timers?.[ch]?.timer);
   }
+  if(state.displayStream){ state.displayStream.getTracks().forEach(t=>t.stop()); state.displayStream=null; }
   try{
     await new Promise(r=>setTimeout(r,1200));
     const res = await api('POST', `/session/${state.sid}/stop`, '{}');
@@ -363,8 +413,8 @@ async function poll(){
 $('startBtn').onclick = start;
 $('stopBtn').onclick = stop;
 $('refreshBtn').onclick = listDevices;
-$('mode').onchange = e => { store.set('mode', e.target.value);
-  $('otherCh').style.display = e.target.value==='inperson'?'none':'block'; };
+$('mode').onchange = e => { store.set('mode', e.target.value); updateOtherUI(); };
+$('otherSrc').onchange = e => { store.set('otherSrc', e.target.value); updateOtherUI(); };
 $('testBtn').onclick = async ()=>{
   try{ const s = await navigator.mediaDevices.getUserMedia({audio:true});
     const ctx=new AudioContext(); const an=ctx.createAnalyser(); ctx.createMediaStreamSource(s).connect(an);
