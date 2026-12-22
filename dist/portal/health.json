@@ -1,8 +1,8 @@
 {
   "cron_summary": {
-    "error": 0,
-    "ok": 0,
-    "total": 0
+    "error": 4,
+    "ok": 31,
+    "total": 35
   },
   "generated_at": "2026-12-22T03:03:19.447510+09:00"
 }
