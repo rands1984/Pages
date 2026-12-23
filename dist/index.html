@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>総合ポータルサイト - ツールレジストリ</title>
+  <title>総合ポータルサイト - 公開アプリケーション</title>
   <style>:root { --bg: #0d1117; --card-bg: #161b22; --card-border: #30363d; --text: #e6edf3; --text-muted: #8b949e; --accent: #58a6ff; --success: #3fb950; --warning: #d29922; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; min-height: 100vh; }
@@ -15,78 +15,48 @@ body { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", -
 .section h2 { font-size: 1.3rem; margin-bottom: 16px; display: flex; align-items: center; gap: 12px; }
 .section h2::before { content: ""; width: 4px; height: 24px; background: var(--accent); border-radius: 2px; }
 .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
-.nav-card { display: inline-flex; align-items: center; gap: 8px; padding: 12px 16px; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 8px; color: var(--text); text-decoration: none; transition: border-color 0.2s; font-size: 0.9rem; }
-.nav-card:hover { border-color: var(--accent); }
-.badge { background: var(--warning); color: var(--bg); font-size: 0.7rem; padding: 2px 8px; border-radius: 12px; font-weight: bold; }
-.badge.ok { background: var(--accent); color: var(--bg); }
-.badge.muted { background: var(--card-border); color: var(--text-muted); font-weight: normal; }
 .deploy-link { display: inline-flex; align-items: center; gap: 8px; padding: 12px 16px; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 8px; color: var(--text); text-decoration: none; transition: border-color 0.2s; font-size: 0.9rem; }
 .deploy-link:hover { border-color: var(--accent); }
 .site-link { flex-direction: column; align-items: flex-start; gap: 4px; line-height: 1.3; }
 .site-url { color: var(--text-muted); font-size: 0.72rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
 .site-link:hover .site-url { color: var(--accent); }
 .footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--card-border); color: var(--text-muted); font-size: 0.85rem; text-align: center; }
-.card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 20px; transition: border-color 0.2s; }
-.card:hover { border-color: var(--accent); }
-.card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; gap: 12px; }
-.card-header h3 { font-size: 1.1rem; }
-.btn-link { padding: 6px 12px; background: var(--accent); color: var(--bg); border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
-.btn-link.disabled { background: var(--card-border); color: var(--text-muted); cursor: not-allowed; }
-.card-body { display: flex; flex-direction: column; gap: 10px; }
-.detail { font-size: 0.85rem; color: var(--text-muted); } .detail strong { color: var(--text); }
-.status { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
-.status.running, .status.active, .status.success { background: rgba(63,185,80,0.2); color: #3fb950; }
-.status.pending, .status.scheduled { background: rgba(210,153,34,0.2); color: #d29922; }
-.status.stopped, .status.error, .status.failed { background: rgba(248,81,73,0.2); color: #f85149; }
-.footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--card-border); color: var(--text-muted); font-size: 0.85rem; text-align: center; }
-.empty { text-align: center; padding: 60px 20px; color: var(--text-muted); }
-.back-link { color: var(--accent); text-decoration: none; font-size: 0.9rem; display: inline-block; margin-bottom: 16px; }
-.back-link:hover { text-decoration: underline; }
-.tag { background: var(--card-border); color: var(--text-muted); padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; margin-right: 6px; }
-.tag.muted { opacity: 0.6; }
-.secret-ref { background: rgba(210,153,34,0.2); color: #d29922; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; margin-right: 6px; }
-.dep { background: rgba(88,166,255,0.2); color: #58a6ff; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; margin-right: 6px; }
-.deploy-links { display: flex; flex-wrap: wrap; gap: 10px; }
-.nav-group { border: 1px solid var(--card-border); border-radius: 10px; padding: 12px; background: var(--card-bg); display: flex; flex-direction: column; gap: 8px; }
-.nav-group-title { color: var(--accent); font-weight: 700; font-size: 0.85rem; margin-bottom: 2px; }
-.nav-group .nav-card { display: flex; justify-content: space-between; align-items: center; }
-.desc { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px; padding: 12px 16px; background: var(--card-bg); border-left: 3px solid var(--accent); border-radius: 6px; }
-.cat-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
-.cat-nav a { padding: 6px 12px; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 6px; color: var(--text-muted); text-decoration: none; font-size: 0.8rem; }
-.cat-nav a:hover, .cat-nav a.active { border-color: var(--accent); color: var(--accent); }
-.unavailable { color: var(--warning); font-size: 0.75rem; margin-left: 6px; }
-@media (max-width: 600px) { .header h1 { font-size: 1.5rem; } .detail strong { width: auto; display: block; margin-bottom: 4px; } }</style>
+.nav-card { display: inline-flex; align-items: center; gap: 8px; padding: 12px 16px; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 8px; color: var(--text); text-decoration: none; transition: border-color 0.2s; font-size: 0.9rem; }
+.nav-card:hover { border-color: var(--accent); }
+.badge { background: var(--warning); color: var(--bg); font-size: 0.7rem; padding: 2px 8px; border-radius: 12px; font-weight: bold; }
+.badge.ok { background: var(--accent); color: var(--bg); }
+.badge.muted { background: var(--card-border); color: var(--text-muted); font-weight: normal; }
+</style>
 </head>
 <body>
   <div class="container">
     <div class="header">
       <h1>📦 総合ポータルサイト</h1>
-      <div class="meta">最終更新: 2026-12-23 03:03 (JST) | 総ツール数: 269件</div>
+      <div class="meta">公開アプリケーション専用エントリーポイント | 更新: 2026-12-23</div>
     </div>
     <div class="section">
-      <h2>📁 カテゴリ別一覧</h2>
-      <div class="card-grid"><a href="portal/gas.html" class="nav-card">GAS・Apps Script <span class="badge">34</span></a><a href="portal/hermes-skill.html" class="nav-card">Hermes Skills <span class="badge">135</span></a><a href="portal/hermes-cron.html" class="nav-card">Hermes Cron <span class="badge">35</span></a><a href="portal/hermes-webhook.html" class="nav-card">Hermes Webhooks <span class="badge">1</span></a><a href="portal/hermes-program.html" class="nav-card">Hermes Programs <span class="badge">30</span></a><a href="portal/n8n.html" class="nav-card">n8n Workflows <span class="badge">26</span></a><a href="portal/oci-compute.html" class="nav-card">OCI Compute <span class="badge">3</span></a><a href="portal/oci-network.html" class="nav-card">OCI Network <span class="badge">2</span></a><a href="portal/oci-security.html" class="nav-card">OCI Security <span class="badge">2</span></a><a href="portal/oci-identity.html" class="nav-card">OCI Identity <span class="badge">1</span></a></div>
+      <h2>🚀 公開アプリケーション</h2>
+      <div class="card-grid">
+        <a href="https://rands1984.github.io/Pages/meeting/" target="_blank" rel="noopener" class="deploy-link site-link">会議録音PWA<br><span class="site-url">https://rands1984.github.io/Pages/meeting/</span></a>
+        <a href="https://rands1984.github.io/Pages/transcription/" target="_blank" rel="noopener" class="deploy-link site-link">文字起こしツール<br><span class="site-url">https://rands1984.github.io/Pages/transcription/</span></a>
+      </div>
     </div>
     <div class="section">
-      <h2>⭐ よく利用するサイト</h2>
-      <div class="card-grid"><a href="https://rands1984.github.io/Pages/meeting/" target="_blank" rel="noopener" class="deploy-link site-link">会議録音PWA<br><span class="site-url">https://rands1984.github.io/Pages/meeting/</span></a> <a href="https://github.com/rands1984" target="_blank" rel="noopener" class="deploy-link site-link">GitHub<br><span class="site-url">https://github.com/rands1984</span></a> <a href="https://notion.so" target="_blank" rel="noopener" class="deploy-link site-link">Notion<br><span class="site-url">https://notion.so</span></a> </div>
+      <h2>🔗 関連リンク</h2>
+      <div class="card-grid">
+        <a href="https://github.com/rands1984" target="_blank" rel="noopener" class="deploy-link site-link">GitHub<br><span class="site-url">https://github.com/rands1984</span></a>
+        <a href="https://notion.so" target="_blank" rel="noopener" class="deploy-link site-link">Notion<br><span class="site-url">https://notion.so</span></a>
+      </div>
     </div>
     <div class="section">
-      <h2>🗂️ 目的別ツール一覧 (Hermes Programs)</h2>
-      <div class="card-grid"><div class="nav-group"><div class="nav-group-title">その他</div><span class="nav-card">Cooking Clips v2</span><span class="nav-card">Watch Audio Main Processor</span><span class="nav-card">Hermes Dashboard</span><span class="nav-card">Secretary Dashboard</span><span class="nav-card">Evening Reflection To Discord</span><span class="nav-card">Repair Manifest</span><span class="nav-card">Fix Manifest v2</span><span class="nav-card">OCI Monitor</span><span class="nav-card">Wiki Repair Links</span><span class="nav-card">n8n Drift Watch</span><span class="nav-card">Eheya Bridge</span><span class="nav-card">Notify Helper</span><span class="nav-card">Wiki Lint</span><span class="nav-card">Meeting Live Bridge</span><span class="nav-card">月次業務報告書フォーム運用</span><span class="nav-card">Evening Memo Review Send</span><span class="nav-card">Recipe Crawl</span><span class="nav-card">Meeting Recorder Relay</span><span class="nav-card">Secretary Calendar All</span><span class="nav-card">Create Notion Page</span><span class="nav-card">Unified Monitor</span><span class="nav-card">Fix Manifest</span><span class="nav-card">Eheya Notifier</span><span class="nav-card">Thread Monitor</span><span class="nav-card">Morning Memo Review Send</span><span class="nav-card">Reparse Manifest</span><span class="nav-card">Morning Reflection To Discord</span><span class="nav-card">Build Manifest</span><span class="nav-card">Hermes Health Check</span><span class="nav-card">Deadline Notifier</span></div></div>
-    </div>
-    
-    <div class="section">
-      <h2>📖 ツールレジストリ (Git)</h2>
+      <h2>📖 ツールレジストリ (内部管理用・非公開)</h2>
       <div class="card-grid">
         <a href="https://github.com/rands1984/randsObsidian/tree/main/%E3%83%84%E3%83%BC%E3%83%AB%E3%83%AC%E3%82%B8%E3%82%B9%E3%83%88%E3%83%AA" target="_blank" rel="noopener" class="nav-card">GitHub: randsObsidian/ツールレジストリ <span class="badge">Git</span></a>
-        <a href="portal/manifest.json" target="_blank" class="nav-card">manifest.json (生データ) <span class="badge">JSON</span></a>
-        <a href="portal/" class="nav-card">ツールレジストリポータル <span class="badge">HTML</span></a>
       </div>
     </div>
     <div class="footer">
-      <p>総合ポータルサイト - ツールレジストリ連携版</p>
-      <p>manifest.json から自動生成 - 2026-12-23 03:03 更新</p>
+      <p>総合ポータルサイト - 公開アプリケーション専用版</p>
+      <p>ツールレジストリは内部管理用となり、個人ダッシュボード (Tailscale内) から参照しています</p>
     </div>
   </div>
 </body>
