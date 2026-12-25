@@ -34,6 +34,9 @@
   #log { max-height:46vh; overflow:auto; font-size:13px; line-height:1.5; }
   #log div { padding:5px 0; border-bottom:1px solid #1e222a; }
   #log .me { color:#9fd0ff; } #log .other { color:#ffd39f; }
+  #log .t { color:var(--dim); font-size:12px; margin-right:6px; font-variant-numeric:tabular-nums; }
+  #log .who { font-weight:700; margin-right:6px; }
+  #log .interim { opacity:.55; }
   #summary { white-space:pre-wrap; font-size:13.5px; line-height:1.6; }
   .hint { font-size:12px; color:var(--dim); margin-top:6px; line-height:1.5; }
   .status { font-size:12px; padding:6px 10px; border-radius:7px; background:#0d0f13; border:1px solid var(--line); }
@@ -108,7 +111,7 @@
     </div>
     <div id="summary" style="margin-top:8px">（会議が始まると、要約・決定事項・未決事項・TODO がここに更新されます）</div>
     <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
-    <b>文字起こし</b>
+    <b>文字起こし</b> <span class="hint">（時刻順・自分⇄相手の流れで表示）</span>
     <div id="log"></div>
   </div>
 </main>
@@ -127,11 +130,15 @@ $('liveMode').checked = store.get('liveMode') !== '0';
 $('liveMode').addEventListener('change', ()=>store.set('liveMode', $('liveMode').checked?'1':'0'));
 let state = { sid:null, thread:null, recs:{}, streams:{}, seq:{me:0,other:0}, polling:null, muted:{} };
 
-async function listDevices(){
-  try{
-    const tmp = await navigator.mediaDevices.getUserMedia({audio:true});
-    tmp.getTracks().forEach(t=>t.stop());
-  }catch(e){ setHint('マイク権限が必要です: '+e.message, 'err'); }
+async function listDevices(requestPermission){
+  // ページ表示直後にマイク権限を求めるとAndroid Chromeで拒否扱いになりやすいため、
+  // 権限要求は「デバイス再取得」を押したときだけ行う（録音開始時にも要求される）。
+  if(requestPermission){
+    try{
+      const tmp = await navigator.mediaDevices.getUserMedia({audio:true});
+      tmp.getTracks().forEach(t=>t.stop());
+    }catch(e){ setHint('マイク権限が必要です: '+e.message, 'err'); }
+  }
   const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');
   for(const sel of [$('meDev'), $('otherDev')]){
     const cur = sel.value; sel.innerHTML='';
@@ -179,7 +186,7 @@ function makeMeter(elId, ch){
     check(){ const silent = Date.now()-lastLoud > 5000;
       meter.classList.toggle('mute', silent); state.muted[ch]=silent;
       const b = ch==='me'?$('meBadge'):$('otherBadge');
-      if(state.recs[ch]){ b.textContent = silent? '無音!' : '録音中'; b.className='badge '+(silent?'':''); b.className='badge '+(silent?'':'ok'); }
+      if(state.running){ b.textContent = silent? '無音!' : '録音中'; b.className='badge '+(silent?'':'ok'); }
     }
   };
 }
@@ -202,15 +209,63 @@ async function acquireDisplayAudio(){
   return new MediaStream(ats);
 }
 
+const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+// Android Chromeでは、タップ操作の中で作って resume しないと AudioContext が
+// suspended のままになり、ライブ字幕へ音声が一切送られない（Windowsでは動く）。
+// 録音開始のタップ直後（await の前）に生成・再開しておく。
+function primeAudioContext(){
+  if(!state.audioCtx || state.audioCtx.state==='closed')
+    state.audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  if(state.audioCtx.state==='suspended') state.audioCtx.resume().catch(()=>{});
+  return state.audioCtx;
+}
+async function ensureAudioRunning(){
+  const ctx = primeAudioContext();
+  if(ctx.state!=='running'){ try{ await ctx.resume(); }catch(e){} }
+  if(ctx.state!=='running')
+    throw new Error('音声入力を開始できませんでした（AudioContext: '+ctx.state+'）。画面をタップしてから、もう一度「録音開始」を押してください。');
+  return ctx;
+}
+async function acquireWakeLock(){
+  // 対面録音中に画面が消えるとAndroidでタイマー/マイクが止まるため画面を保持する
+  try{ if('wakeLock' in navigator) state.wakeLock = await navigator.wakeLock.request('screen'); }
+  catch(e){ console.warn('wakeLock failed', e); }
+}
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState==='visible' && state.running){
+    acquireWakeLock();
+    if(state.audioCtx && state.audioCtx.state==='suspended') state.audioCtx.resume().catch(()=>{});
+  }
+});
+async function getMicStream(deviceId, allowFallback){
+  // 保存済みdeviceIdが別端末のものだと exact 指定で失敗するため、段階的に緩める。
+  // 対面(1マイク)は相手の声も拾うので自動ゲインのみON、Web会議の自分chは処理OFF。
+  const proc = $('mode').value==='inperson'
+    ? {echoCancellation:false, noiseSuppression:false, autoGainControl:true}
+    : {echoCancellation:false, noiseSuppression:false, autoGainControl:false};
+  // 「相手」ch(VB-CABLE)は別デバイスへ黙って切り替えると誤録音になるため緩めない
+  const tries = deviceId
+    ? (allowFallback
+        ? [{audio:{deviceId:{exact:deviceId}, ...proc}}, {audio:{deviceId:{ideal:deviceId}, ...proc}}, {audio:proc}, {audio:true}]
+        : [{audio:{deviceId:{exact:deviceId}, ...proc}}])
+    : [{audio:proc}, {audio:true}];
+  let lastErr;
+  for(const c of tries){
+    try{ return await navigator.mediaDevices.getUserMedia(c); }
+    catch(e){ lastErr=e; if(e.name==='NotAllowedError') break; }
+  }
+  throw new Error('マイクを取得できませんでした: '+(lastErr? lastErr.name+' '+lastErr.message : ''));
+}
+
 async function startChannel(ch, deviceId, meters, preStream){
-  const stream = preStream || await navigator.mediaDevices.getUserMedia({ audio: deviceId ? {deviceId:{exact:deviceId}, echoCancellation:false, noiseSuppression:false, autoGainControl:false} : {echoCancellation:false, noiseSuppression:false, autoGainControl:false} });
+  const stream = preStream || await getMicStream(deviceId, ch==='me');
   state.streams[ch]=stream;
   return finishChannel(ch, stream, meters);
 }
 
 async function finishChannel(ch, stream, meters){
   if(ch==='other' && $('mode').value==='inperson') return null;
-  const ctx = new (window.AudioContext||window.webkitAudioContext)();
+  const ctx = await ensureAudioRunning();
   const src = ctx.createMediaStreamSource(stream);
   const an = ctx.createAnalyser(); an.fftSize=1024; src.connect(an);
   const buf = new Float32Array(an.fftSize);
@@ -223,7 +278,7 @@ async function finishChannel(ch, stream, meters){
   const chunkMs = Math.max(15, Math.min(300, parseInt($('chunkSec').value||'60',10))) * 1000;
 
   const cycle = () => {
-    if(!state.recs[ch]) return;
+    if(!state.running) return;
     const parts=[];
     const rec = new MediaRecorder(stream, mime?{mimeType:mime}:undefined);
     state.recs[ch] = rec;
@@ -235,8 +290,7 @@ async function finishChannel(ch, stream, meters){
         try{ await api('POST', `/session/${state.sid}/chunk?seq=${seq}&ch=${ch}`, blob, 'application/octet-stream'); }
         catch(e){ console.warn('chunk upload failed', e); }
       }
-      if(state.running && state.recs[ch] && state.recs[ch].state==='recording') cycle();
-      else setTimeout(()=>{ if(state.running) cycle(); }, 50);
+      if(state.running) setTimeout(cycle, 50);
     };
     rec.start();
     state.timers['stop_'+ch] = setTimeout(()=>{ try{ rec.stop(); }catch(e){} }, chunkMs);
@@ -260,11 +314,9 @@ function makeDownsampler(rate){
 
 async function startLiveChannel(ch, deviceId, meters, preStream){
   if(ch==='other' && $('mode').value==='inperson') return;
-  const stream = preStream || await navigator.mediaDevices.getUserMedia({audio: deviceId ?
-      {deviceId:{exact:deviceId}, echoCancellation:false, noiseSuppression:false, autoGainControl:false} :
-      {echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+  const stream = preStream || await getMicStream(deviceId, ch==='me');
   state.streams[ch]=stream;
-  const ctx = new (window.AudioContext||window.webkitAudioContext)();
+  const ctx = await ensureAudioRunning();
   const src = ctx.createMediaStreamSource(stream);
   const ds = makeDownsampler(ctx.sampleRate);
   const proc = ctx.createScriptProcessor(4096, 1, 1);
@@ -289,10 +341,14 @@ async function startLiveChannel(ch, deviceId, meters, preStream){
     state.liveInflight[ch] = (state.liveInflight[ch]||0) + 1;
     api('POST', `/session/${state.sid}/live?ch=${ch}`, pcm.buffer, 'application/octet-stream')
       .then(r => {
-        state.liveText = state.liveText||{me:'',other:''};
-        if(r.text) state.liveText[ch] = r.text;
+        if(Array.isArray(r.timeline)) state.timeline = r.timeline;
         state.liveInterim = state.liveInterim||{me:'',other:''};
-        state.liveInterim[ch] = r.interim||'';
+        state.interimAt = state.interimAt||{};
+        const im = r.interims || {[ch]: r.interim||''};
+        for(const c of Object.keys(im)){
+          if(im[c] && im[c]!==state.liveInterim[c]) state.interimAt[c]=Date.now();
+          state.liveInterim[c] = im[c]||'';
+        }
         renderLive();
       })
       .catch(e => console.warn('live post failed', e))
@@ -300,21 +356,42 @@ async function startLiveChannel(ch, deviceId, meters, preStream){
   }, 500);
 }
 
-function renderLive(){
-  const log=$('log'); const t=state.liveText||{}, i=state.liveInterim||{};
-  const parts=[];
-  const push=(ch)=>{ const nm = ch==='me'?'自分':'相手';
-    const body = (t[ch]||'') + (i[ch]? ' '+i[ch] : '');
-    if(body.trim()) parts.push(`<div class="${ch}">${nm}: ${escapeHtml(body)}</div>`); };
-  push('me'); if($('mode').value!=='inperson') push('other');
-  log.innerHTML = parts.join('') || '<div style="color:var(--dim)">（音声を待っています）</div>';
-  log.scrollTop = log.scrollHeight;
+function renderTimeline(entries, interims){
+  // 自分/相手を分けた2ブロックではなく、時刻順に混ぜて会話の流れで表示する。
+  // 同じ話者が続く発言は1ブロックにまとめ、相手が挟まると新しいブロックになる。
+  const blocks=[];
+  for(const e of entries||[]){
+    if(!e.text || !e.text.trim()) continue;
+    const last = blocks[blocks.length-1];
+    if(last && last.ch===e.ch && !last.interim) last.text += e.text;
+    else blocks.push({t:e.t||'', ch:e.ch, text:e.text});
+  }
+  const ims = Object.keys(interims||{})
+    .filter(c=>interims[c] && interims[c].trim())
+    .sort((a,b)=>(state.interimAt?.[a]||0)-(state.interimAt?.[b]||0));
+  for(const c of ims)
+    blocks.push({t:'', ch:c, text:interims[c], interim:true});
+  const log=$('log');
+  const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+  log.innerHTML = blocks.length ? blocks.map(b=>
+    `<div class="${b.ch}${b.interim?' interim':''}"><span class="t">${escapeHtml(b.t||'--:--:--')}</span>`+
+    `<span class="who">${b.ch==='me'?'自分':'相手'}:</span>${escapeHtml(b.text)}${b.interim?' …':''}</div>`
+  ).join('') : '<div style="color:var(--dim)">（音声を待っています）</div>';
+  if(nearBottom) log.scrollTop = log.scrollHeight;
 }
+function renderLive(){ renderTimeline(state.timeline||[], state.liveInterim||{}); }
 function escapeHtml(s){ return s.replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
 
 async function start(){
+  primeAudioContext();   // タップ操作の中でAudioContextを作る（Android対策・await前必須）
   $('startBtn').disabled=true;
   state.stopping=false; state.displayStream=null;
+  // Android等で画面・タブ共有が使えないのにWeb会議モードのままなら、対面に切り替える
+  if($('mode').value!=='inperson' && $('otherSrc').value==='display' &&
+     !(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)){
+    $('mode').value='inperson'; store.set('mode','inperson'); updateOtherUI();
+    setHint('この端末では画面・タブ共有が使えないため、対面（1マイク）モードに切り替えました。');
+  }
   let otherPreStream=null;
   const useDisplay = $('mode').value!=='inperson' && $('otherSrc').value==='display';
   try{
@@ -331,7 +408,8 @@ async function start(){
       vocab: $('vocab').value, no_summary:false, live: useLive }));
     state.sid = s.session_id; state.thread = s.thread_id;
     state.seq={me:0,other:0}; state.recs={}; state.muted={};
-    state.liveText={me:'',other:''}; state.liveInterim={me:'',other:''};
+    state.timeline=[]; state.liveInterim={me:'',other:''}; state.interimAt={};
+    renderTimeline([], {});
     const meters = { me: makeMeter('meMeter','me'), other: makeMeter('otherMeter','other') };
     state.meters = meters;
     state.live = !!(useLive && s.live);
@@ -345,6 +423,7 @@ async function start(){
     }
     const srcHint = $('mode').value==='inperson' ? '' : useDisplay ? '相手chは画面・タブ共有から取得中です。共有を止めると録音も自動停止します。' : '相手chが無音表示ならVB-CABLEの設定を見直してください。';
     setHint((state.live ? 'ライブ字幕モード（秒単位）。' : 'チャンクモード（遅延 約100秒）。') + srcHint,'ok');
+    acquireWakeLock();
     state.checkTimer = setInterval(()=>{ meters.me.check();
       if($('mode').value!=='inperson') meters.other.check(); }, 1000);
     state.polling = setInterval(poll, 5000);  // ライブでも要約パネル更新のため回す
@@ -370,11 +449,12 @@ async function stop(){
     clearInterval(state.timers?.['live_'+ch]);
     try{ state.recs[ch]?.stop(); }catch(e){}
     try{ state.timers?.[ch]?.proc?.disconnect(); }catch(e){}
-    try{ state.timers?.[ch]?.ctx?.close(); }catch(e){}
     state.streams[ch]?.getTracks().forEach(t=>t.stop());
     clearInterval(state.timers?.[ch]?.timer);
   }
   if(state.displayStream){ state.displayStream.getTracks().forEach(t=>t.stop()); state.displayStream=null; }
+  try{ state.wakeLock?.release(); }catch(e){} state.wakeLock=null;
+  try{ await state.audioCtx?.close(); }catch(e){} state.audioCtx=null;
   try{
     await new Promise(r=>setTimeout(r,1200));
     const res = await api('POST', `/session/${state.sid}/stop`, '{}');
@@ -398,7 +478,7 @@ function renderSummary(s, err){
       (s.todos?.length? '\n\n【TODO】\n'+s.todos.map(t=>`・${t.task}（${t.owner||'未定'} / ${t.due||'未定'}）`).join('\n') : '') +
       (s.next_focus? '\n\n【次の確認事項】'+s.next_focus : '') +
       (err? '\n\n⚠️ 最新の要約更新に失敗しています: '+err : '');
-    $('summaryBadge').textContent = '更新 ' + new Date().toLocaleTimeString();
+    $('summaryBadge').textContent = '更新 ' + new Date().toLocaleTimeString('ja-JP',{timeZone:'Asia/Tokyo',hour12:false}) + ' JST';
   }else if(err){
     $('summary').textContent = '⚠️ 要約の生成に失敗しています（文字起こしは継続中）。\n' + err;
     $('summaryBadge').textContent = '要約失敗';
@@ -409,15 +489,12 @@ async function poll(){
   if(!state.sid) return;
   try{
     const st = await api('GET', `/session/${state.sid}`);
-    if(!state.live){  // ライブ時は字幕描画が別経路のためログには触らない
-      const log=$('log'); log.innerHTML='';
-      st.transcript.forEach(e=>{
-        const d=document.createElement('div');
-        d.className = e.ch==='me'?'me':'other';
-        d.textContent = `[${e.t}] ${e.ch==='me'?'自分':'相手'}: ${e.text}`;
-        log.appendChild(d);
-      });
-      log.scrollTop = log.scrollHeight;
+    if(!state.live){
+      renderTimeline(st.transcript, {});
+    }else if((st.transcript||[]).length > (state.timeline||[]).length){
+      // ライブ応答を取りこぼしても、確定済み発言はここで流れに合流する
+      state.timeline = st.transcript.map(e=>({t:e.t, ch:e.ch, text:e.text}));
+      renderLive();
     }
     renderSummary(st.session.summary, st.session.summary_error);
   }catch(e){ console.warn(e); }
@@ -437,7 +514,7 @@ $('regenBtn').onclick = async ()=>{
 };
 $('startBtn').onclick = start;
 $('stopBtn').onclick = stop;
-$('refreshBtn').onclick = listDevices;
+$('refreshBtn').onclick = ()=>listDevices(true);
 $('mode').onchange = e => { store.set('mode', e.target.value); updateOtherUI(); };
 $('otherSrc').onchange = e => { store.set('otherSrc', e.target.value); updateOtherUI(); };
 $('testBtn').onclick = async ()=>{
@@ -452,6 +529,7 @@ $('testBtn').onclick = async ()=>{
       setHint('レベル確認終了。','ok'); },3000);
   }catch(e){ setHint(e.message,'err'); }
 };
+if(isMobile && !store.get('mode')){ $('mode').value='inperson'; updateOtherUI(); }
 listDevices();
 </script>
 </body>
